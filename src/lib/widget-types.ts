@@ -1,5 +1,8 @@
 export type JsonType = "string" | "number" | "boolean" | "null" | "array" | "object";
 
+export type WidgetType =
+  "react-component" | "data-vis" | "interactive-tool" | "control-surface" | "canvas-element";
+
 export type SchemaNode =
   | { type: "string"; samples: string[] }
   | { type: "number"; min: number; max: number; integer: boolean }
@@ -30,6 +33,7 @@ export interface Widget {
   name: string;
   description: string;
   tags: string[];
+  type?: WidgetType;
   code: string;
   componentName: string;
   inputs: WidgetInput[];

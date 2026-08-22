@@ -1,33 +1,41 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { Trash2 } from "lucide-react";
-import { SiteHeader } from "@/components/SiteHeader";
-import { WidgetSandbox } from "@/components/WidgetSandbox";
+import * as React from "react";
+import {
+  Activity,
+  ArrowLeft,
+  ChevronRight,
+  Database,
+  Layers,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Zap,
+} from "lucide-react";
 import { useCatalog } from "@/lib/storage";
-import { defaultProps } from "@/lib/widget-props";
-import { schemaFields, generateMock } from "@/lib/schema";
-import { findMatches } from "@/lib/matching";
 import { useHydrated } from "@/hooks/use-hydrated";
-import type { Widget } from "@/lib/widget-types";
+import { getCapabilityForWidget } from "@/lib/capabilities-registry";
+import { CapabilityId } from "@/core/types/designIR";
+import { ContractTab } from "@/components/studio/ContractTab";
+import { FixtureTab } from "@/components/studio/FixtureTab";
+import { AdapterTab } from "@/components/studio/AdapterTab";
+import { ViewSpecTab } from "@/components/studio/ViewSpecTab";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/widget/$id")({
   head: () => ({
     meta: [
-      { title: "Widget Detail — Widget Bench" },
+      { title: "Relic Studio & Adapter Workbench — Reactive Relics" },
       {
         name: "description",
         content:
-          "Inspect a catalog widget: live mocked preview, detected REST endpoints, input scheme, and matching widgets on the same API.",
-      },
-      { property: "og:title", content: "Widget Detail — Widget Bench" },
-      {
-        property: "og:description",
-        content: "Live preview, mock schema and API-compatible siblings for a catalog widget.",
+          "Four-tab workbench for inspecting capability contracts, testing synthetic fixtures, configuring declarative data adapters, and integrating into ViewSpec surfaces.",
       },
     ],
   }),
   component: WidgetDetailPage,
 });
+
+type StudioTab = "contract" | "fixture" | "adapter" | "viewspec";
 
 function WidgetDetailPage() {
   const { id } = Route.useParams();
@@ -36,212 +44,178 @@ function WidgetDetailPage() {
   const hydrated = useHydrated();
 
   const widget = widgets.find((w) => w.id === id);
-  const [props, setProps] = useState<Record<string, unknown>>({});
-  const [logs, setLogs] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (widget) setProps(defaultProps(widget));
+  // Tab State
+  const [activeTab, setActiveTab] = React.useState<StudioTab>("contract");
+
+  // Assigned capability contract state
+  const [capability, setCapability] = React.useState<CapabilityId>(() => {
+    if (widget) return getCapabilityForWidget(widget.id, widget.name);
+    return "EntityCollection";
+  });
+
+  React.useEffect(() => {
+    if (widget) {
+      setCapability(getCapabilityForWidget(widget.id, widget.name));
+    }
   }, [widget?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    if (!widget) return;
-    const t = setInterval(() => setLogs((l) => l.slice(-6)), 4000);
-    return () => clearInterval(t);
-  }, [widget?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const matches = useMemo(() => (widget ? findMatches(widget, widgets) : []), [widget, widgets]);
-
-  if (!ready) {
+  if (!ready || !hydrated) {
     return (
-      <div className="min-h-screen">
-        <SiteHeader />
-        <p className="label-mono mx-auto max-w-7xl px-6 py-10">loading…</p>
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+        <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+          <span className="live-dot" />
+          <span>INITIALIZING STUDIO ENGINE...</span>
+        </div>
       </div>
     );
   }
 
   if (!widget) {
     return (
-      <div className="min-h-screen">
-        <SiteHeader />
-        <div className="mx-auto max-w-7xl px-6 py-20 text-center">
-          <h1 className="text-2xl font-semibold">Widget not found</h1>
-          <Link to="/" className="mt-4 inline-block font-mono text-xs uppercase text-primary">
-            back to catalog
-          </Link>
-        </div>
+      <div className="mx-auto max-w-7xl px-4 py-20 text-center sm:px-6">
+        <h1 className="text-2xl font-semibold text-foreground">Relic not found in catalog</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          The requested widget identifier "{id}" does not exist in local workbench storage.
+        </p>
+        <Link
+          to="/"
+          className="mt-6 inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 font-mono text-xs font-medium text-primary-foreground hover:bg-primary/90"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Return to Relic Catalog</span>
+        </Link>
       </div>
     );
   }
 
+  const handleDelete = () => {
+    remove(widget.id);
+    toast.success(`Removed relic ${widget.name}`);
+    navigate({ to: "/" });
+  };
+
   return (
-    <div className="min-h-screen">
-      <SiteHeader />
-      <main className="mx-auto max-w-7xl px-6 py-10">
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="label-mono">widget · {widget.componentName}</p>
-            <h1 className="mt-2 text-3xl font-bold">{widget.name}</h1>
-            <p className="mt-2 max-w-2xl text-muted-foreground">{widget.description}</p>
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 space-y-6">
+      {/* Breadcrumb Navigation */}
+      <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+        <Link to="/" className="hover:text-foreground transition-colors">
+          Catalog
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5 opacity-60" />
+        <span className="text-foreground font-semibold">{widget.name}</span>
+        <span className="rounded bg-surface px-1.5 py-0.2 text-[10px] text-muted-foreground border border-border/60">
+          {widget.componentName}
+        </span>
+      </div>
+
+      {/* Relic Master Header Bar */}
+      <div className="panel p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span className="live-dot" />
+              <span className="label-mono text-[11px] text-accent">
+                STUDIO WORKBENCH // RELIC {widget.id}
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              {widget.name}
+            </h1>
+            <p className="max-w-3xl text-sm text-muted-foreground leading-relaxed">
+              {widget.description}
+            </p>
           </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border/80 bg-surface px-3 py-2 font-mono text-xs text-muted-foreground transition-colors hover:border-destructive hover:text-destructive"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Unmount Relic</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 4-Tab Navigation Bar */}
+        <div className="mt-6 flex flex-wrap gap-2 border-t border-border/50 pt-4">
           <button
-            onClick={() => {
-              remove(widget.id);
-              navigate({ to: "/" });
-            }}
-            className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 font-mono text-xs uppercase text-muted-foreground transition-colors hover:border-destructive hover:text-destructive"
+            type="button"
+            onClick={() => setActiveTab("contract")}
+            className={`flex items-center gap-2 rounded-md px-3.5 py-2 font-mono text-xs font-semibold transition-all ${
+              activeTab === "contract"
+                ? "bg-primary text-primary-foreground shadow-xs ring-1 ring-primary/50"
+                : "bg-surface text-muted-foreground hover:bg-surface/80 hover:text-foreground border border-border/60"
+            }`}
           >
-            <Trash2 className="size-3.5" /> Remove
+            <ShieldCheck className="h-4 w-4" />
+            <span>1. Contract & Capability</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("fixture")}
+            className={`flex items-center gap-2 rounded-md px-3.5 py-2 font-mono text-xs font-semibold transition-all ${
+              activeTab === "fixture"
+                ? "bg-primary text-primary-foreground shadow-xs ring-1 ring-primary/50"
+                : "bg-surface text-muted-foreground hover:bg-surface/80 hover:text-foreground border border-border/60"
+            }`}
+          >
+            <Activity className="h-4 w-4" />
+            <span>2. Fixture Lab</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("adapter")}
+            className={`flex items-center gap-2 rounded-md px-3.5 py-2 font-mono text-xs font-semibold transition-all ${
+              activeTab === "adapter"
+                ? "bg-primary text-primary-foreground shadow-xs ring-1 ring-primary/50"
+                : "bg-surface text-muted-foreground hover:bg-surface/80 hover:text-foreground border border-border/60"
+            }`}
+          >
+            <Database className="h-4 w-4" />
+            <span>3. Data Adapter / Projection</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("viewspec")}
+            className={`flex items-center gap-2 rounded-md px-3.5 py-2 font-mono text-xs font-semibold transition-all ${
+              activeTab === "viewspec"
+                ? "bg-primary text-primary-foreground shadow-xs ring-1 ring-primary/50"
+                : "bg-surface text-muted-foreground hover:bg-surface/80 hover:text-foreground border border-border/60"
+            }`}
+          >
+            <Layers className="h-4 w-4" />
+            <span>4. ViewSpec Integration</span>
           </button>
         </div>
+      </div>
 
-        <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-          <section className="panel overflow-hidden">
-            <div className="flex items-center justify-between border-b border-border px-4 py-2">
-              <span className="label-mono">sandbox · mock data stream</span>
-              <span className="live-dot" aria-hidden />
-            </div>
-            <div className="flex min-h-72 items-center justify-center bg-background/40 p-8">
-              {hydrated ? (
-                <WidgetSandbox
-                  widget={widget}
-                  props={props}
-                  onLog={(l) => setLogs((prev) => [...prev.slice(-5), l])}
-                  className="w-full max-w-lg"
-                />
-              ) : (
-                <span className="label-mono">booting sandbox…</span>
-              )}
-            </div>
-            <div className="border-t border-border bg-background/60 p-4">
-              <p className="label-mono">intercepted requests</p>
-              <div className="mt-2 space-y-0.5 font-mono text-[11px] text-accent">
-                {logs.length ? (
-                  logs.map((l, i) => <div key={i}>{l}</div>)
-                ) : (
-                  <span className="text-muted-foreground">waiting…</span>
-                )}
-              </div>
-            </div>
-          </section>
+      {/* Tab Content Panes */}
+      <div className="transition-opacity duration-200">
+        {activeTab === "contract" && (
+          <ContractTab
+            widget={widget}
+            selectedCapability={capability}
+            onSelectCapability={(cap) => {
+              setCapability(cap);
+              toast.success(`Assigned ${cap} capability contract`);
+            }}
+          />
+        )}
 
-          <div className="space-y-6">
-            <section className="panel p-5">
-              <p className="label-mono">input scheme</p>
-              <div className="mt-3 space-y-3">
-                {widget.inputs.length === 0 && (
-                  <p className="text-sm text-muted-foreground">This widget takes no props.</p>
-                )}
-                {widget.inputs.map((i) => (
-                  <label key={i.name} className="block">
-                    <span className="label-mono">
-                      {i.name} · {i.type}
-                    </span>
-                    <input
-                      value={String(props[i.name] ?? "")}
-                      onChange={(e) => {
-                        const raw = e.target.value;
-                        const val = raw !== "" && !Number.isNaN(Number(raw)) ? Number(raw) : raw;
-                        setProps((p) => ({ ...p, [i.name]: val }));
-                      }}
-                      className="mt-1 w-full rounded-md border border-input bg-background px-3 py-1.5 font-mono text-xs outline-none focus:border-primary"
-                    />
-                  </label>
-                ))}
-              </div>
-            </section>
+        {activeTab === "fixture" && <FixtureTab widget={widget} selectedCapability={capability} />}
 
-            <section className="panel p-5">
-              <p className="label-mono">rest api → mock source</p>
-              {widget.endpoints.map((e) => {
-                const mock = widget.mocks[e.signature];
-                return (
-                  <div
-                    key={e.signature}
-                    className="mt-3 rounded-md border border-border bg-background/50 p-3"
-                  >
-                    <div className="font-mono text-xs">
-                      <span className="text-primary">{e.method}</span>{" "}
-                      <span className="text-accent">{e.signature}</span>
-                    </div>
-                    <div className="mt-2 space-y-0.5 font-mono text-[11px] text-muted-foreground">
-                      {schemaFields(mock?.schema ?? null).map((f) => (
-                        <div key={f}>{f}</div>
-                      ))}
-                    </div>
-                    <pre className="mt-2 max-h-40 overflow-auto rounded border border-border bg-background p-2 font-mono text-[11px] text-muted-foreground">
-                      {JSON.stringify(generateMock(mock?.schema ?? null, 5), null, 2)}
-                    </pre>
-                  </div>
-                );
-              })}
-            </section>
-          </div>
-        </div>
+        {activeTab === "adapter" && <AdapterTab widget={widget} selectedCapability={capability} />}
 
-        <section className="mt-10">
-          <h2 className="text-xl font-semibold">Matching widgets</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Widgets on the same REST API, ranked by how closely their input scheme and response
-            shape align.
-          </p>
-          {matches.length === 0 ? (
-            <div className="panel mt-4 p-8 text-center text-sm text-muted-foreground">
-              No other widget consumes this API yet.
-            </div>
-          ) : (
-            <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {matches.map((m) => (
-                <MatchCard key={m.widget.id} widget={m.widget} score={m.score} shared={m} />
-              ))}
-            </div>
-          )}
-        </section>
-      </main>
+        {activeTab === "viewspec" && (
+          <ViewSpecTab widget={widget} selectedCapability={capability} />
+        )}
+      </div>
     </div>
-  );
-}
-
-function MatchCard({
-  widget,
-  score,
-  shared,
-}: {
-  widget: Widget;
-  score: number;
-  shared: { sharedEndpoints: string[]; sharedInputs: string[]; sharedResponseFields: string[] };
-}) {
-  const hydrated = useHydrated();
-  return (
-    <Link
-      to="/widget/$id"
-      params={{ id: widget.id }}
-      className="panel flex flex-col overflow-hidden transition-colors hover:border-primary/50"
-    >
-      <div className="flex items-center justify-between border-b border-border px-4 py-2">
-        <span className="label-mono">match</span>
-        <span className="font-mono text-xs font-bold text-primary">{Math.round(score * 100)}%</span>
-      </div>
-      <div className="flex min-h-36 items-center justify-center bg-background/40 p-4">
-        {hydrated ? (
-          <WidgetSandbox widget={widget} props={defaultProps(widget)} className="w-full" />
-        ) : null}
-      </div>
-      <div className="border-t border-border p-4">
-        <h3 className="font-semibold">{widget.name}</h3>
-        <div className="mt-2 space-y-1 font-mono text-[11px] text-muted-foreground">
-          <div>
-            <span className="text-accent">api</span> {shared.sharedEndpoints.join(", ")}
-          </div>
-          <div>
-            <span className="text-accent">props</span>{" "}
-            {shared.sharedInputs.join(", ") || "none in common"}
-          </div>
-          <div>
-            <span className="text-accent">fields</span> {shared.sharedResponseFields.length} shared
-          </div>
-        </div>
-      </div>
-    </Link>
   );
 }

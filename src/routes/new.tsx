@@ -118,145 +118,142 @@ function NewWidgetPage() {
   };
 
   return (
-    <div className="min-h-screen">
-      <SiteHeader />
-      <main className="mx-auto grid max-w-7xl gap-6 px-6 py-10 lg:grid-cols-2">
-        <div className="space-y-6">
-          <section className="panel p-5">
-            <p className="label-mono">step 1 · metadata</p>
-            <div className="mt-4 grid gap-3">
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Widget name"
-                className="rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-              />
-              <input
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Short description"
-                className="rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-              />
-              <input
-                value={tags}
-                onChange={(e) => setTags(e.target.value)}
-                placeholder="tags, comma, separated"
-                className="rounded-md border border-input bg-background px-3 py-2 font-mono text-xs outline-none focus:border-primary"
-              />
-            </div>
-          </section>
-
-          <section className="panel p-5">
-            <p className="label-mono">step 2 · paste the react component</p>
-            <textarea
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              spellCheck={false}
-              rows={18}
-              className="mt-4 w-full resize-y rounded-md border border-input bg-background p-3 font-mono text-xs leading-relaxed outline-none focus:border-primary"
+    <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-2">
+      <div className="space-y-6">
+        <section className="panel p-5">
+          <p className="label-mono">step 1 · metadata</p>
+          <div className="mt-4 grid gap-3">
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Widget name"
+              className="rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
             />
-            <p className="mt-2 text-xs text-muted-foreground">
-              JSX or TSX. <code className="font-mono">React</code>, hooks,{" "}
-              <code className="font-mono">fetch</code> and <code className="font-mono">axios</code>{" "}
-              are provided by the sandbox; imports are stripped.
-            </p>
-          </section>
-
-          <section className="panel p-5">
-            <p className="label-mono">step 3 · sample json response (optional refinement)</p>
-            <textarea
-              value={sampleText}
-              onChange={(e) => setSampleText(e.target.value)}
-              spellCheck={false}
-              rows={8}
-              className="mt-4 w-full resize-y rounded-md border border-input bg-background p-3 font-mono text-xs outline-none focus:border-primary"
+            <input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Short description"
+              className="rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
             />
-            {parsedSample.error && (
-              <p className="mt-2 font-mono text-xs text-destructive">{parsedSample.error}</p>
+            <input
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              placeholder="tags, comma, separated"
+              className="rounded-md border border-input bg-background px-3 py-2 font-mono text-xs outline-none focus:border-primary"
+            />
+          </div>
+        </section>
+
+        <section className="panel p-5">
+          <p className="label-mono">step 2 · paste the react component</p>
+          <textarea
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            spellCheck={false}
+            rows={18}
+            className="mt-4 w-full resize-y rounded-md border border-input bg-background p-3 font-mono text-xs leading-relaxed outline-none focus:border-primary"
+          />
+          <p className="mt-2 text-xs text-muted-foreground">
+            JSX or TSX. <code className="font-mono">React</code>, hooks,{" "}
+            <code className="font-mono">fetch</code> and <code className="font-mono">axios</code>{" "}
+            are provided by the sandbox; imports are stripped.
+          </p>
+        </section>
+
+        <section className="panel p-5">
+          <p className="label-mono">step 3 · sample json response (optional refinement)</p>
+          <textarea
+            value={sampleText}
+            onChange={(e) => setSampleText(e.target.value)}
+            spellCheck={false}
+            rows={8}
+            className="mt-4 w-full resize-y rounded-md border border-input bg-background p-3 font-mono text-xs outline-none focus:border-primary"
+          />
+          {parsedSample.error && (
+            <p className="mt-2 font-mono text-xs text-destructive">{parsedSample.error}</p>
+          )}
+        </section>
+
+        <button
+          onClick={onSave}
+          className="w-full rounded-md bg-primary px-4 py-3 font-mono text-xs font-semibold tracking-widest uppercase text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          Add to catalog
+        </button>
+      </div>
+
+      <div className="space-y-6 lg:sticky lg:top-24 lg:self-start">
+        <section className="panel overflow-hidden">
+          <div className="flex items-center justify-between border-b border-border px-4 py-2">
+            <span className="label-mono">live sandbox preview</span>
+            <span className="live-dot" aria-hidden />
+          </div>
+          <div className="flex min-h-56 items-center justify-center bg-background/40 p-6">
+            {hydrated ? (
+              <WidgetSandbox widget={draft} props={defaultProps(draft)} className="w-full" />
+            ) : (
+              <span className="label-mono">booting sandbox…</span>
             )}
-          </section>
+          </div>
+        </section>
 
-          <button
-            onClick={onSave}
-            className="w-full rounded-md bg-primary px-4 py-3 font-mono text-xs font-semibold tracking-widest uppercase text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            Add to catalog
-          </button>
-        </div>
-
-        <div className="space-y-6 lg:sticky lg:top-24 lg:self-start">
-          <section className="panel overflow-hidden">
-            <div className="flex items-center justify-between border-b border-border px-4 py-2">
-              <span className="label-mono">live sandbox preview</span>
-              <span className="live-dot" aria-hidden />
+        <section className="panel p-5">
+          <p className="label-mono">detected</p>
+          <dl className="mt-4 space-y-4 text-sm">
+            <div>
+              <dt className="label-mono">component</dt>
+              <dd className="font-mono text-primary">{detected.componentName}</dd>
             </div>
-            <div className="flex min-h-56 items-center justify-center bg-background/40 p-6">
-              {hydrated ? (
-                <WidgetSandbox widget={draft} props={defaultProps(draft)} className="w-full" />
-              ) : (
-                <span className="label-mono">booting sandbox…</span>
-              )}
+            <div>
+              <dt className="label-mono">input scheme</dt>
+              <dd className="mt-1 flex flex-wrap gap-1.5">
+                {detected.inputs.length ? (
+                  detected.inputs.map((i) => (
+                    <span
+                      key={i.name}
+                      className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px]"
+                    >
+                      {i.name}: {i.type}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-muted-foreground">none</span>
+                )}
+              </dd>
             </div>
-          </section>
-
-          <section className="panel p-5">
-            <p className="label-mono">detected</p>
-            <dl className="mt-4 space-y-4 text-sm">
-              <div>
-                <dt className="label-mono">component</dt>
-                <dd className="font-mono text-primary">{detected.componentName}</dd>
-              </div>
-              <div>
-                <dt className="label-mono">input scheme</dt>
-                <dd className="mt-1 flex flex-wrap gap-1.5">
-                  {detected.inputs.length ? (
-                    detected.inputs.map((i) => (
-                      <span
-                        key={i.name}
-                        className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px]"
-                      >
-                        {i.name}: {i.type}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="text-muted-foreground">none</span>
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="label-mono">rest endpoints</dt>
-                <dd className="mt-1 space-y-1 font-mono text-xs">
-                  {detected.endpoints.length ? (
-                    detected.endpoints.map((e) => (
-                      <div key={e.signature} className="text-accent">
-                        <span className="text-primary">{e.method}</span> {e.signature}
-                      </div>
-                    ))
-                  ) : (
-                    <span className="text-muted-foreground">none detected</span>
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="label-mono">mock schema</dt>
-                <dd className="mt-1 space-y-0.5 font-mono text-xs text-muted-foreground">
-                  {schemaFields(schema).map((f) => (
-                    <div key={f}>{f}</div>
-                  ))}
-                </dd>
-              </div>
-              <div>
-                <dt className="label-mono">mock frame</dt>
-                <dd>
-                  <pre className="mt-1 max-h-56 overflow-auto rounded-md border border-border bg-background/60 p-3 font-mono text-[11px] text-muted-foreground">
-                    {JSON.stringify(generateMock(schema, 3), null, 2)}
-                  </pre>
-                </dd>
-              </div>
-            </dl>
-          </section>
-        </div>
-      </main>
+            <div>
+              <dt className="label-mono">rest endpoints</dt>
+              <dd className="mt-1 space-y-1 font-mono text-xs">
+                {detected.endpoints.length ? (
+                  detected.endpoints.map((e) => (
+                    <div key={e.signature} className="text-accent">
+                      <span className="text-primary">{e.method}</span> {e.signature}
+                    </div>
+                  ))
+                ) : (
+                  <span className="text-muted-foreground">none detected</span>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="label-mono">mock schema</dt>
+              <dd className="mt-1 space-y-0.5 font-mono text-xs text-muted-foreground">
+                {schemaFields(schema).map((f) => (
+                  <div key={f}>{f}</div>
+                ))}
+              </dd>
+            </div>
+            <div>
+              <dt className="label-mono">mock frame</dt>
+              <dd>
+                <pre className="mt-1 max-h-56 overflow-auto rounded-md border border-border bg-background/60 p-3 font-mono text-[11px] text-muted-foreground">
+                  {JSON.stringify(generateMock(schema, 3), null, 2)}
+                </pre>
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </div>
     </div>
   );
 }
